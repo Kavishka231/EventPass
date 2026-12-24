@@ -5,7 +5,7 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S eventpass && adduser -S eventpass -G eventpass
+RUN apk upgrade --no-cache && addgroup -S eventpass && adduser -S eventpass -G eventpass
 WORKDIR /app
 COPY --from=build /workspace/target/eventpass-backend-*.jar app.jar
 USER eventpass:eventpass

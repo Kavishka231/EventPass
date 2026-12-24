@@ -4,6 +4,7 @@ import com.eventpass.common.web.RateLimitFilter;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -13,8 +14,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.PermissionsPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -42,14 +44,15 @@ public class SecurityConfig {
         cookie -> cookie.path("/").secure(secureCookie).sameSite(sameSite));
     CsrfTokenRequestAttributeHandler csrfRequestHandler = new CsrfTokenRequestAttributeHandler();
     csrfRequestHandler.setCsrfRequestAttributeName(null);
+    PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
     return http.csrf(
             csrf ->
                 csrf.csrfTokenRepository(csrfRepository)
                     .csrfTokenRequestHandler(csrfRequestHandler)
                     .requireCsrfProtectionMatcher(
                         new OrRequestMatcher(
-                            new AntPathRequestMatcher("/api/v1/auth/refresh", "POST"),
-                            new AntPathRequestMatcher("/api/v1/auth/logout", "POST"))))
+                            paths.matcher(HttpMethod.POST, "/api/v1/auth/refresh"),
+                            paths.matcher(HttpMethod.POST, "/api/v1/auth/logout"))))
         .cors(c -> {})
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
@@ -82,9 +85,9 @@ public class SecurityConfig {
               headers.referrerPolicy(
                   referrer ->
                       referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER));
-              headers.permissionsPolicy(
-                  permissions ->
-                      permissions.policy("camera=(), microphone=(), geolocation=(), payment=()"));
+              headers.addHeaderWriter(
+                  new PermissionsPolicyHeaderWriter(
+                      "camera=(), microphone=(), geolocation=(), payment=()"));
               headers.httpStrictTransportSecurity(
                   hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31_536_000));
             })
