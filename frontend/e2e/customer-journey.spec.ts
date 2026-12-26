@@ -275,7 +275,10 @@ test('registers and completes the mocked register-to-ticket customer journey', a
   await page.getByLabel('Password', { exact: true }).fill('StrongPassword1!');
   await page.getByLabel('Confirm password').fill('StrongPassword1!');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByLabel('EventPass home').click();
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'EventPass home' })
+    .click();
   await page
     .getByRole('link', { name: /browse events/i })
     .first()

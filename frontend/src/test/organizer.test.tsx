@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
@@ -68,12 +68,22 @@ describe('organizer workspace', () => {
     );
     renderWithApp(<OrganizerEventFormPage />, '/organizer/events/new');
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('Event name'), event.name);
-    await user.type(screen.getByLabelText('Category'), event.category);
-    await user.type(screen.getByLabelText('Starts'), '2031-06-20T10:00');
-    await user.type(screen.getByLabelText('Ends'), '2031-06-20T12:00');
+    fireEvent.change(await screen.findByLabelText('Event name'), {
+      target: { value: event.name },
+    });
+    fireEvent.change(screen.getByLabelText('Category'), {
+      target: { value: event.category },
+    });
+    fireEvent.change(screen.getByLabelText('Starts'), {
+      target: { value: '2031-06-20T10:00' },
+    });
+    fireEvent.change(screen.getByLabelText('Ends'), {
+      target: { value: '2031-06-20T12:00' },
+    });
     await user.selectOptions(screen.getByLabelText('Venue'), event.venueId);
-    await user.type(screen.getByLabelText('Description'), event.description);
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: event.description },
+    });
     await user.click(screen.getByRole('button', { name: 'Create draft' }));
     await waitFor(() =>
       expect(created).toHaveBeenCalledWith(
@@ -115,8 +125,9 @@ describe('organizer workspace', () => {
     );
     const user = userEvent.setup();
     await user.click(await screen.findByLabelText('Configure A 1-1'));
-    await user.clear(screen.getByLabelText('Price for A 1-1'));
-    await user.type(screen.getByLabelText('Price for A 1-1'), '2500');
+    const price = screen.getByRole('spinbutton', { name: 'Price for A 1-1' });
+    expect(price).toBeEnabled();
+    fireEvent.change(price, { target: { value: '2500' } });
     await user.click(screen.getByLabelText('Block'));
     await user.click(screen.getByRole('button', { name: 'Save inventory' }));
     await waitFor(() =>
